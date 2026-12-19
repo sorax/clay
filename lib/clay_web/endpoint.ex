@@ -7,7 +7,7 @@ defmodule ClayWeb.Endpoint do
   @session_options [
     store: :cookie,
     key: "_clay_key",
-    signing_salt: "kOBvbi50",
+    signing_salt: "ZQf/dGm4",
     same_site: "Lax"
   ]
 

@@ -92,8 +92,9 @@ defmodule ClayWeb do
       import ClayWeb.CustomComponents
 
       # Common modules used in templates
-      alias ClayWeb.Layouts
       alias Phoenix.LiveView.JS
+
+      alias ClayWeb.Layouts
 
       # Routes generation with the ~p sigil
       unquote(verified_routes())

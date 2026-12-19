@@ -1,5 +1,8 @@
 import Config
-config :ash, policies: [show_policy_breakdowns?: true]
+
+config :ash,
+  policies: [show_policy_breakdowns?: true],
+  keyset_signing_secret: "slD4EnOzj9/HrhYOUCNbvLZnhxKrDEineFBV5zRMMGE"
 
 # Configure your database
 config :clay, Clay.Repo,
@@ -24,7 +27,7 @@ config :clay, ClayWeb.Endpoint,
   check_origin: false,
   code_reloader: true,
   debug_errors: true,
-  secret_key_base: "Qgb/N2KBnzrZCrWq3SUeM0bC+lTy+tatBGL+f4u8BN7dPbrSwLG3pNfsjhgeVbCx",
+  secret_key_base: "n8lcSKNQrPv5jsMRjkTMyLokYMgDQU/JphiZZnEzHj5CfGXcqs1valibvtZYtmz3",
   watchers: [
     esbuild: {Esbuild, :install_and_run, [:clay, ~w(--sourcemap=inline --watch)]},
     tailwind: {Tailwind, :install_and_run, [:clay, ~w(--watch)]}
@@ -35,7 +38,7 @@ config :clay, Clay.Vault,
     default:
       {Cloak.Ciphers.AES.GCM,
        tag: "AES.GCM.V1",
-       key: Base.decode64!("F1jJeYl/jTLtMtO2YB9U0N/X2cR5jUqGzyIx8r8TFOE="),
+       key: Base.decode64!("94KPClcplr8+UKOkTYwZVzMKZrxF8EB8v65sRa4oazs="),
        iv_length: 12}
   ]
 
@@ -63,7 +66,7 @@ config :clay, Clay.Vault,
 # different ports.
 
 # Enable dev routes for dashboard and mailbox
-config :clay, dev_routes: true, token_signing_secret: "kJM1YxrtksmuKOT7p8+ejqGzS+iEEBsc"
+config :clay, dev_routes: true, token_signing_secret: "7WXiJUekKvdWaObQtBZzomBsUKkfWs1I"
 
 # Do not include metadata nor timestamps in development logs
 config :logger, :default_formatter, format: "[$level] $message\n"

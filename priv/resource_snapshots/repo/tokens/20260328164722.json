@@ -91,7 +91,7 @@
   "custom_indexes": [],
   "custom_statements": [],
   "has_create_action": true,
-  "hash": "BC2D78639BD453DEBF84E5AB4B4D886B8697B5E87EB52D10F1E690B85B51E544",
+  "hash": "002DA1C40D3FDEAE93A7ED39BD0F4426F61EAA7F230FF87FE415598D16967624",
   "identities": [],
   "multitenancy": {
     "attribute": null,
@@ -100,5 +100,6 @@
   },
   "repo": "Elixir.Clay.Repo",
   "schema": null,
-  "table": "tokens"
+  "table": "tokens",
+  "temporal": null
 }

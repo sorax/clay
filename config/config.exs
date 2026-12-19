@@ -24,9 +24,10 @@ config :ash,
   bulk_actions_default_to_errors?: true,
   transaction_rollback_on_error?: true,
   redact_sensitive_values_in_errors?: true,
+  default_string_length_count: :codepoints,
+  infer_generic_action_reactors?: false,
   many_to_many_destroy_destination_on_match?: true,
-  known_types: [AshPostgres.Timestamptz, AshPostgres.TimestamptzUsec],
-  default_string_length_count: :codepoints
+  known_types: [AshPostgres.Timestamptz, AshPostgres.TimestamptzUsec]
 
 config :spark,
   formatter: [
@@ -71,7 +72,7 @@ config :clay, ClayWeb.Endpoint,
     layout: false
   ],
   pubsub_server: Clay.PubSub,
-  live_view: [signing_salt: "aQXisMzz"]
+  live_view: [signing_salt: "4JVoC+Bw"]
 
 # Configure LiveView
 config :phoenix_live_view,
@@ -99,7 +100,7 @@ config :esbuild,
 
 # Configure tailwind (the version is required)
 config :tailwind,
-  version: "4.3.0",
+  version: "4.3.3",
   clay: [
     args: ~w(
       --input=assets/css/app.css
@@ -123,13 +124,12 @@ config :clay, Oban,
   engine: Oban.Engines.Basic,
   notifier: Oban.Notifiers.Postgres,
   queues: [default: 10, media_list_sync: 5],
+  lifeline: [rescue_after: {2, :hours}],
+  pruner: [max_age: {1, :day}],
   repo: Clay.Repo,
-  plugins: [{Oban.Plugins.Cron, []}]
+  cron: [crontab: []]
 
 config :ash_oban, pro?: false
-
-# config :clay, run_boot_sync?: true
-config :clay, run_boot_sync?: false
 
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.

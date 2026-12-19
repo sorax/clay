@@ -18,5 +18,6 @@ defmodule Clay.Repo do
   @impl true
   def min_pg_version do
     %Version{major: 15, minor: 3, patch: 0}
+    # %Version{major: 18, minor: 0, patch: 0}
   end
 end

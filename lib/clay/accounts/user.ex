@@ -244,6 +244,7 @@ defmodule Clay.Accounts.User do
       argument :token, :string do
         description "The token from the magic link that was sent to the user"
         allow_nil? false
+        sensitive? true
       end
 
       argument :remember_me, :boolean do
@@ -275,7 +276,7 @@ defmodule Clay.Accounts.User do
     end
 
     read :sign_in_with_api_key do
-      argument :api_key, :string, allow_nil?: false
+      argument :api_key, :string, allow_nil?: false, sensitive?: true
       prepare AshAuthentication.Strategy.ApiKey.SignInPreparation
     end
   end

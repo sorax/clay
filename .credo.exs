@@ -216,16 +216,20 @@
           #
         ],
         extra: [
+          {AshCredo.Check.Warning.ActionWithoutPolicy, []},
           {AshCredo.Check.Warning.ActorOnCallOptions, []},
           {AshCredo.Check.Warning.AuthorizeFalse, []},
           {AshCredo.Check.Warning.AuthorizerWithoutPolicies, []},
           {AshCredo.Check.Warning.EmptyDomain, []},
+          {AshCredo.Check.Warning.MissingAuthorizer, []},
           {AshCredo.Check.Warning.MissingDomain, []},
           {AshCredo.Check.Warning.OverlyPermissivePolicy, []},
           {AshCredo.Check.Warning.RedundantValidation, []},
+          {AshCredo.Check.Warning.RepoCallInResource, []},
           {AshCredo.Check.Warning.SensitiveAttributeExposed, []},
           {AshCredo.Check.Warning.SensitiveFieldInAccept, []},
           {AshCredo.Check.Warning.UnknownAction, []},
+          {AshCredo.Check.Warning.UnknownActionInPolicy, []},
           {AshCredo.Check.Warning.WildcardAcceptOnAction, []},
           {AshCredo.Check.Refactor.AnonymousFunctionInDsl, []},
           {AshCredo.Check.Refactor.DirectiveInFunctionBody, []},
@@ -237,7 +241,8 @@
           {AshCredo.Check.Design.MissingPrimaryAction, []},
           {AshCredo.Check.Design.MissingTimestamps, []},
           {AshCredo.Check.Readability.ActionMissingDescription, []},
-          {AshCredo.Check.Readability.BelongsToMissingAllowNil, []}
+          {AshCredo.Check.Readability.BelongsToMissingAllowNil, []},
+          {AshCredo.Check.Readability.CalculationMissingAllowNil, []}
         ]
       }
     },

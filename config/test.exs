@@ -1,7 +1,12 @@
 import Config
-config :clay, token_signing_secret: "KMRHsiP02SgHIpecwWVbnTFje7hKc4MB"
+
+config :clay, token_signing_secret: "KRKikw22sa09izjopBtu6KwCi8nWnoZ4"
 config :bcrypt_elixir, log_rounds: 1
-config :ash, policies: [show_policy_breakdowns?: true], disable_async?: true
+
+config :ash,
+  policies: [show_policy_breakdowns?: true],
+  keyset_signing_secret: "b52NEGnRdyrT/sYNPbp+52KYnlJ1jwxoMcboyEDzjCk",
+  disable_async?: true
 
 # Configure your database
 #
@@ -20,7 +25,7 @@ config :clay, Clay.Repo,
 # you can enable the server option below.
 config :clay, ClayWeb.Endpoint,
   http: [ip: {127, 0, 0, 1}, port: 4002],
-  secret_key_base: "hgXdh/ZmNaNIhvlozd6ktnPkPjZlTRZIcCeEOFazTvCpUkXD7Q/FzZFgCYJCinAR",
+  secret_key_base: "7Uz4qW6g1+nkRtSeWJ/r5KJI+XOsnJW9ZwS7/NYRMkwQ324EiW8iqDYCqS3+cqUf",
   server: false
 
 config :clay, Clay.Vault,
@@ -28,7 +33,7 @@ config :clay, Clay.Vault,
     default:
       {Cloak.Ciphers.AES.GCM,
        tag: "AES.GCM.V1",
-       key: Base.decode64!("lKdLAO/pmiKsrxTRyHLzFO+ZZ+CS3EFdpBtmCszX4a0="),
+       key: Base.decode64!("fS2omrT2wTc8FRM3terKg5biaefDLmws9OkXKY0waN8="),
        iv_length: 12}
   ]
 
@@ -52,8 +57,6 @@ config :phoenix_live_view,
 config :phoenix,
   sort_verified_routes_query_params: true
 
-config :phoenix_test, :endpoint, ClayWeb.Endpoint
-
 config :clay, Oban, testing: :manual
 
-config :clay, run_boot_sync?: false
+config :phoenix_test, :endpoint, ClayWeb.Endpoint

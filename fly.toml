@@ -1,6 +1,6 @@
-# fly.toml app configuration file generated for clay on 2025-11-04T17:03:51+01:00
+# fly.toml app configuration file generated for clay on 2026-11-26T19:33:01+01:00
 #
-# See https://fly.io/docs/reference/configuration/ for information about how to use this file.
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
 #
 
 app = 'clay'
@@ -13,7 +13,7 @@ kill_signal = 'SIGTERM'
   release_command = '/app/bin/migrate'
 
 [env]
-  PHX_HOST = 'clay.fly.dev'
+  PHX_HOST = 'hausgedacht.de'
   PORT = '8080'
 
 [http_service]
