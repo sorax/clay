@@ -1,0 +1,95 @@
+defmodule Clay.Media.BookImportTest do
+  use Clay.DataCase, async: true
+
+  import Clay.Generator
+
+  alias Clay.Media
+  alias Clay.Media.BookImport
+  alias Clay.Media.BookImport.CSV
+
+  setup do
+    user = generate(user())
+    %{user: user, list: generate(list(user))}
+  end
+
+  test "imports missing books with defaults", %{user: user, list: list} do
+    assert {:ok, %{imported: 1, existing: 0, problems: []}} =
+             BookImport.run(rows("author;title;list_id\nEnde;Momo;fremd\n"), list, user)
+
+    assert [
+             %{
+               author: "Ende",
+               title: "Momo",
+               series: nil,
+               episode: nil,
+               rating: nil,
+               progress: :unread
+             }
+           ] = books(list, user)
+  end
+
+  test "never changes an existing book", %{user: user, list: list} do
+    generate(
+      book(list, user,
+        author: "Ende",
+        title: "Momo",
+        series: "Alt",
+        episode: 1,
+        progress: :unread,
+        rating: 2
+      )
+    )
+
+    before = books(list, user)
+
+    csv = "author;series;episode;title;rating;progress\n Ende ;Neu;1; Momo ;5;read\n"
+    assert {:ok, %{imported: 0, existing: 1}} = BookImport.run(rows(csv), list, user)
+
+    fields = [:id, :series, :rating, :progress, :updated_at]
+
+    assert Enum.map(books(list, user), &Map.take(&1, fields)) ==
+             Enum.map(before, &Map.take(&1, fields))
+  end
+
+  test "adds nothing on a second run", %{user: user, list: list} do
+    rows = rows("author;series;episode;title\nA;S;1;T\nA;S;2;T\nBjørk;;2;Engelskalt\n")
+
+    assert {:ok, %{imported: 3, problems: [%{notes: [:episode_without_series]}]}} =
+             BookImport.run(rows, list, user)
+
+    assert {:ok, %{imported: 0, existing: 3, problems: []}} = BookImport.run(rows, list, user)
+    assert length(books(list, user)) == 3
+  end
+
+  test "recognises a book that already has the dropped episode", %{user: user, list: list} do
+    generate(book(list, user, author: "Bjørk", title: "Engelskalt", series: "Munch", episode: 2))
+    rows = rows("author;series;episode;title\nBjørk;;2;Engelskalt\n")
+    assert {:ok, %{imported: 0, existing: 1}} = BookImport.run(rows, list, user)
+  end
+
+  test "keeps the first of duplicate rows", %{user: user, list: list} do
+    assert {:ok, %{imported: 1, existing: 1}} =
+             BookImport.run(rows("author;title;rating\nA;T;4\nA;T;1\n"), list, user)
+
+    assert [%{rating: 4}] = books(list, user)
+  end
+
+  test "reports skipped rows", %{user: user, list: list} do
+    assert {:ok, %{imported: 1, existing: 0, problems: [%{line: 2, notes: [:missing_author]}]}} =
+             BookImport.run(rows("author;title\n;T\nA;T\n"), list, user)
+  end
+
+  test "saves nothing when one book fails", %{user: user, list: list} do
+    [good, bad] = rows("author;title\nA;T1\nA;T2\n")
+    bad = put_in(bad.attrs[:rating], "kaputt")
+    assert {:error, _} = BookImport.run([good, bad], list, user)
+    assert books(list, user) == []
+  end
+
+  defp rows(csv) do
+    {:ok, rows} = CSV.parse(csv)
+    rows
+  end
+
+  defp books(list, user), do: Media.filter_books!(list.id, %{}, actor: user)
+end
