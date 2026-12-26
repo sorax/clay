@@ -116,7 +116,7 @@ defmodule ClayWeb.MediaLive.Import do
 
   defp selected_rows(%{rows: rows, groups: groups, selected: selected}) do
     list_ids = for group <- groups, group.index in selected, do: group.list_id
-    Enum.filter(rows, &(&1.list_id in list_ids))
+    Enum.filter(rows, &(&1.list_id in list_ids or CSV.shifted?(&1)))
   end
 
   defp ready?(%{rows: nil}), do: false
@@ -155,6 +155,10 @@ defmodule ClayWeb.MediaLive.Import do
   defp note_text(:invalid_episode), do: "ungültiger Teil, nicht übernommen"
   defp note_text(:invalid_rating), do: "ungültige Bewertung, nicht übernommen"
   defp note_text(:invalid_progress), do: "ungültiger Status, als ungelesen importiert"
+  defp note_text(:too_many_fields), do: "übersprungen, mehr Werte als Spalten"
+
+  defp note_text(:same_as_earlier_row),
+    do: "übersprungen, ohne Teil gleich mit einem früheren Buch in der Datei"
 
   defp problem_title(%{line: line, attrs: attrs}) do
     ["Zeile #{line}", attrs[:author], attrs[:title]]

@@ -18,11 +18,17 @@ defmodule Clay.Media.BookImport do
   @spec run([CSV.row()], List.t(), Ash.Resource.record()) :: {:ok, result()} | {:error, term()}
   def run(rows, %List{} = list, actor) do
     {importable, skipped} = Enum.split_with(rows, &CSV.importable?/1)
-    {missing, existing} = split_missing(importable, known_books(list, actor))
+    known = known_books(list, actor)
+    {missing, known_rows} = split_missing(importable, known)
+
+    {existing, conflicting} =
+      Enum.split_with(known_rows, &(known?(&1, known) or keeps_episode?(&1)))
+
+    conflicting = Enum.map(conflicting, &%{&1 | notes: [:same_as_earlier_row]})
 
     with :ok <- save(missing, list, actor) do
       problems =
-        (skipped ++ missing)
+        (skipped ++ missing ++ conflicting)
         |> Enum.reject(&(&1.notes == []))
         |> Enum.sort_by(& &1.line)
 
@@ -52,6 +58,11 @@ defmodule Clay.Media.BookImport do
   # A row may have lost its episode, while the book in the list still has it.
   defp known?(row, known) do
     key(row, row.attrs[:episode]) in known or key(row, row.source_episode) in known
+  end
+
+  # Without its episode, a volume can look the same as another one in the file.
+  defp keeps_episode?(%{notes: notes}) do
+    :episode_without_series not in notes and :invalid_episode not in notes
   end
 
   defp key(%{attrs: attrs}, episode), do: {attrs.author, attrs.title, episode}

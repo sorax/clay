@@ -35,6 +35,8 @@ Auf der Seite einer Liste kann man Bücher aus einer CSV importieren. Die CSV is
 - **Teil ohne Reihe** lehnt die App ab. Solche Bücher werden ohne Teil importiert und im Ergebnis genannt. Sie gelten als vorhanden, wenn das Buch mit dem Teil aus der Datei oder ohne Teil schon in der Liste steht.
 - **Autor oder Titel leer:** Die Zeile wird übersprungen und im Ergebnis genannt.
 - **Ungültige Werte** bei Teil, Bewertung (erlaubt: 1 bis 5) oder Status: Das Buch wird mit dem Standardwert importiert und im Ergebnis genannt.
+- **Mehr Werte als Spalten** (etwa ein Komma ohne Anführungszeichen): Die Zeile wird übersprungen und immer im Ergebnis genannt.
+- **Ohne Teil gleich mit einem früheren Buch der Datei:** Die Zeile wird übersprungen und im Ergebnis genannt.
 - **Zeilen ohne `list_id`** bilden eine eigene Gruppe „Ohne Liste“, wenn die Datei mehrere IDs enthält. Bei nur einer ID werden sie einfach mit importiert.
 - **Vorauswahl:** Nur die ID der aktuellen Liste ist vorausgewählt, falls sie vorkommt.
 - **Datei:** UTF-8, mit oder ohne BOM, Semikolon oder Komma als Trennzeichen, Spalten in beliebiger Reihenfolge, höchstens 5 MB. Unbekannte Spalten werden ignoriert. Ist die Datei nicht lesbar oder fehlt die Spalte `author` oder `title`, erscheint eine Fehlermeldung und nichts wird importiert.

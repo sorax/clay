@@ -54,6 +54,16 @@ defmodule ClayWeb.MediaLive.ImportTest do
     assert [%{title: "Zwei"}] = Media.filter_books!(ctx.list.id, %{}, actor: ctx.user)
   end
 
+  test "always reports rows whose list is unreadable", ctx do
+    ctx.conn
+    |> visit(~p"/medien/#{ctx.list}/import")
+    |> upload_csv(ctx.tmp_dir, "author,title,list_id\nA,Eins,x\nB,Zwei,y\nC, D,Drei,x\n")
+    |> refute_has("#group-2")
+    |> check("#group-0", "Unbekannte Liste (1 Buch)")
+    |> click_button("Importieren")
+    |> assert_has("#import-problems", text: "übersprungen, mehr Werte als Spalten")
+  end
+
   test "names and preselects the current list", ctx do
     ctx.conn
     |> visit(~p"/medien/#{ctx.list}/import")

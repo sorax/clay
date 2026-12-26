@@ -63,6 +63,14 @@ defmodule Clay.Media.BookImport.CSVTest do
     refute CSV.importable?(no_title)
   end
 
+  test "does not import rows with more values than columns" do
+    assert {:ok, [shifted, padded]} = CSV.parse("author,title\nSlaughter, Karin,Titel\nA,T,,\n")
+    assert shifted.notes == [:too_many_fields]
+    refute CSV.importable?(shifted)
+    assert padded.attrs == %{author: "A", title: "T"}
+    assert padded.notes == []
+  end
+
   test "rejects unusable files" do
     assert CSV.parse(<<"author;title\nBj", 0xF8, "rk;T\n">>) == {:error, :invalid_encoding}
     assert CSV.parse("author;title\nA\0;T\n") == {:error, :invalid_encoding}

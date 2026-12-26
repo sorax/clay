@@ -23,6 +23,8 @@ defmodule Clay.Media.BookImport.CSV do
           | :invalid_episode
           | :invalid_rating
           | :invalid_progress
+          | :too_many_fields
+          | :same_as_earlier_row
 
   @type row :: %{
           line: pos_integer(),
@@ -52,6 +54,7 @@ defmodule Clay.Media.BookImport.CSV do
   @doc "Groups importable rows by `list_id`, in order of first appearance."
   @spec groups([row()]) :: [group()]
   def groups(rows) do
+    rows = Enum.reject(rows, &shifted?/1)
     rows_by_list = Enum.group_by(rows, & &1.list_id)
 
     for list_id <- rows |> Enum.map(& &1.list_id) |> Enum.uniq() do
@@ -68,6 +71,10 @@ defmodule Clay.Media.BookImport.CSV do
   @doc "A choice is only needed when the file names more than one list."
   @spec selection_required?([group()]) :: boolean()
   def selection_required?(groups), do: Enum.count(groups, & &1.list_id) > 1
+
+  @doc "Whether the values do not match the columns, so that even the `list_id` is unknown."
+  @spec shifted?(row()) :: boolean()
+  def shifted?(%{notes: notes}), do: :too_many_fields in notes
 
   @spec importable?(row()) :: boolean()
   def importable?(%{attrs: attrs}), do: is_map_key(attrs, :author) and is_map_key(attrs, :title)
@@ -111,13 +118,20 @@ defmodule Clay.Media.BookImport.CSV do
       for {record, line} <- Enum.with_index(records, 2),
           values = Enum.map(record, &String.trim/1),
           Enum.any?(values, &(&1 != "")) do
-        header
-        |> Enum.zip(values)
-        |> Map.new()
-        |> build_row(line)
+        {values, extra} = Enum.split(values, length(header))
+        fields = header |> Enum.zip(values) |> Map.new()
+
+        if Enum.all?(extra, &(&1 == "")),
+          do: build_row(fields, line),
+          else: shifted_row(line)
       end
 
     if rows == [], do: {:error, :empty}, else: {:ok, rows}
+  end
+
+  # An unquoted separator shifts the values, so none of them can be trusted.
+  defp shifted_row(line) do
+    %{line: line, list_id: nil, attrs: %{}, source_episode: nil, notes: [:too_many_fields]}
   end
 
   defp build_row(fields, line) do
