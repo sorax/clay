@@ -15,7 +15,7 @@ defmodule Clay.Media.BookImport do
           problems: [CSV.row()]
         }
 
-  @spec run([CSV.row()], %List{}, Ash.Resource.record()) :: {:ok, result()} | {:error, term()}
+  @spec run([CSV.row()], List.t(), Ash.Resource.record()) :: {:ok, result()} | {:error, term()}
   def run(rows, %List{} = list, actor) do
     {importable, skipped} = Enum.split_with(rows, &CSV.importable?/1)
     {missing, existing} = split_missing(importable, known_books(list, actor))

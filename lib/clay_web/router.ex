@@ -53,6 +53,7 @@ defmodule ClayWeb.Router do
       live "/medien/:list_id", MediaLive.Show, :show
 
       live "/medien/:list_id/neu", MediaLive.BookForm, :new
+      live "/medien/:list_id/import", MediaLive.Import, :import
       live "/medien/:list_id/:book_id/bearbeiten", MediaLive.BookForm, :edit
     end
   end
