@@ -267,7 +267,7 @@ Verhalten:
 - `#import-result` ersetzt nach dem Import die Vorschau: „N Bücher importiert“, „N schon vorhanden“, `#import-problems` mit Zeilennummer, Autor, Titel und Hinweistexten sowie ein Link „Zur Liste“.
 - Fehler stehen in `#import-error`.
 
-Texte:
+Texte (bei Anzahl 1 überall „1 Buch“ statt „1 Bücher“):
 
 | Fall | Text |
 |---|---|
@@ -299,7 +299,7 @@ test "imports a file with one foreign list_id without asking", ctx do
   |> upload_csv(ctx.tmp_dir, "author;title;list_id\nEnde;Momo;fremd\n;Ohne Autor;fremd\n")
   |> refute_has("#group-0")
   |> click_button("Importieren")
-  |> assert_has("#import-result", text: "1 Bücher importiert")
+  |> assert_has("#import-result", text: "1 Buch importiert")
   |> assert_has("#import-problems", text: "übersprungen, Autor fehlt")
   |> click_link("Zur Liste")
   |> assert_has("#books", text: "Momo")
@@ -310,10 +310,10 @@ test "imports only the selected list_ids", ctx do
   |> visit(~p"/medien/#{ctx.list}/import")
   |> upload_csv(ctx.tmp_dir, "author;title;list_id\nA;Eins;x\nB;Zwei;y\n")
   |> assert_has("#import-button[disabled]")
-  |> check("#group-1", "Unbekannte Liste (1 Bücher)")
+  |> check("#group-1", "Unbekannte Liste (1 Buch)")
   |> refute_has("#import-button[disabled]")
   |> click_button("Importieren")
-  |> assert_has("#import-result", text: "1 Bücher importiert")
+  |> assert_has("#import-result", text: "1 Buch importiert")
 
   assert [%{title: "Zwei"}] = Media.filter_books!(ctx.list.id, %{}, actor: ctx.user)
 end
