@@ -20,3 +20,7 @@ Ready to run in production? Please [check our deployment guides](https://phoenix
 #### Gettext
 
 `mix gettext.extract --merge --no-fuzzy`
+
+#### Postgres
+
+`fly proxy 6543:5432 -a clay-db`
