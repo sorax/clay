@@ -60,12 +60,16 @@ defmodule Clay.Media.Book.Import.CSV do
   defp check_encoding(content) do
     content = String.trim_leading(content, "\uFEFF")
 
-    # Postgres cannot store NUL bytes, although they are valid UTF-8.
-    if String.valid?(content) and not String.contains?(content, <<0>>) do
+    if storable_text?(content) do
       {:ok, content}
     else
       {:error, :invalid_encoding}
     end
+  end
+
+  # Postgres cannot store NUL bytes, although they are valid UTF-8.
+  defp storable_text?(content) do
+    String.valid?(content) and not String.contains?(content, <<0>>)
   end
 
   defp read_records(content) do
