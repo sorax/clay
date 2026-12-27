@@ -54,6 +54,32 @@ defmodule ClayWeb.MediaLive.ImportTest do
     assert [%{title: "Zwei"}] = Media.filter_books!(ctx.list.id, %{}, actor: ctx.user)
   end
 
+  test "shows how many books already exist and leaves them alone", ctx do
+    existing = [author: "Ende", title: "Momo", series: nil, episode: nil, rating: 2]
+    generate(book(ctx.list, ctx.user, existing))
+
+    ctx.conn
+    |> visit(~p"/medien/#{ctx.list}/import")
+    |> upload_csv(ctx.tmp_dir, "author;title;rating\nEnde;Momo;5\nEnde;Jim Knopf;4\n")
+    |> click_button("Importieren")
+    |> assert_has("#import-result", text: "1 Buch importiert")
+    |> assert_has("#import-result", text: "1 Buch schon vorhanden")
+
+    books = Media.filter_books!(ctx.list.id, %{}, actor: ctx.user)
+    assert Map.new(books, &{&1.title, &1.rating}) == %{"Momo" => 2, "Jim Knopf" => 4}
+  end
+
+  test "imports the books without a list_id when selected", ctx do
+    ctx.conn
+    |> visit(~p"/medien/#{ctx.list}/import")
+    |> upload_csv(ctx.tmp_dir, "author;title;list_id\nA;Eins;x\nB;Zwei;y\nC;Drei;\n")
+    |> check("#group-2", "Ohne Liste (1 Buch)")
+    |> click_button("Importieren")
+    |> assert_has("#import-result", text: "1 Buch importiert")
+
+    assert [%{title: "Drei"}] = Media.filter_books!(ctx.list.id, %{}, actor: ctx.user)
+  end
+
   test "always reports rows whose list is unreadable", ctx do
     ctx.conn
     |> visit(~p"/medien/#{ctx.list}/import")

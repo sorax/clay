@@ -52,7 +52,7 @@ defmodule Clay.Media.Book.Import.CSVTest do
              CSV.parse("author;series;episode;title;rating;progress\nA;S;zwei;T;9;verliehen\n")
 
     assert row.attrs == %{author: "A", series: "S", title: "T"}
-    assert Enum.sort(row.notes) == [:invalid_episode, :invalid_progress, :invalid_rating]
+    assert row.notes == [:invalid_episode, :invalid_rating, :invalid_progress]
   end
 
   test "marks rows without author or title as not importable" do

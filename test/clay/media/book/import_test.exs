@@ -54,8 +54,8 @@ defmodule Clay.Media.Book.ImportTest do
   test "adds nothing on a second run", %{user: user, list: list} do
     rows = rows("author;series;episode;title\nA;S;1;T\nA;S;2;T\nBjørk;;2;Engelskalt\n")
 
-    assert {:ok, %{imported: 3, problems: [%{notes: [:episode_without_series]}]}} =
-             Book.Import.run(rows, list, user)
+    assert {:ok, %{imported: 3, problems: [problem]}} = Book.Import.run(rows, list, user)
+    assert problem.notes == [:episode_without_series]
 
     assert {:ok, %{imported: 0, existing: 3, problems: []}} = Book.Import.run(rows, list, user)
     assert length(books(list, user)) == 3
@@ -77,29 +77,33 @@ defmodule Clay.Media.Book.ImportTest do
     assert [%{rating: 4}] = books(list, user)
   end
 
-  test "imports a book once when only one of its rows has the series", ctx do
+  test "imports a book once when only one of its rows has the series", %{user: user, list: list} do
     rows = rows("author;series;episode;title\nA;;2;T\nA;S;2;T\n")
 
     assert {:ok, %{imported: 1, existing: 0, problems: [_first, second]}} =
-             Book.Import.run(rows, ctx.list, ctx.user)
+             Book.Import.run(rows, list, user)
 
     assert %{line: 3, notes: [:same_as_earlier_row]} = second
-    assert [_only_one] = books(ctx.list, ctx.user)
+    assert [_only_one] = books(list, user)
   end
 
-  test "reports a volume that equals an earlier row without its episode", ctx do
+  test "reports a volume that becomes equal to an earlier one", %{user: user, list: list} do
     rows = rows("author;series;episode;title\nA;;1;T\nA;;2;T\n")
 
     assert {:ok, %{imported: 1, existing: 0, problems: [first, second]}} =
-             Book.Import.run(rows, ctx.list, ctx.user)
+             Book.Import.run(rows, list, user)
 
     assert first.notes == [:episode_without_series]
     assert %{line: 3, notes: [:same_as_earlier_row]} = second
   end
 
   test "reports skipped rows", %{user: user, list: list} do
-    assert {:ok, %{imported: 1, existing: 0, problems: [%{line: 2, notes: [:missing_author]}]}} =
-             Book.Import.run(rows("author;title\n;T\nA;T\n"), list, user)
+    rows = rows("author;title\n;T\nA;T\n")
+
+    assert {:ok, %{imported: 1, existing: 0, problems: [problem]}} =
+             Book.Import.run(rows, list, user)
+
+    assert %{line: 2, notes: [:missing_author]} = problem
   end
 
   test "saves nothing when one book fails", %{user: user, list: list} do
