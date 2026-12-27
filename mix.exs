@@ -76,6 +76,7 @@ defmodule Clay.MixProject do
       {:lazy_html, ">= 0.1.0"},
       {:memoize, "~> 1.4"},
       {:mix_test_interactive, "~> 6.0", only: :dev, runtime: false},
+      {:nimble_csv, "~> 1.3"},
       {:oban, "~> 2.0"},
       {:phoenix_ecto, "~> 4.5"},
       {:phoenix_html, "~> 4.1"},

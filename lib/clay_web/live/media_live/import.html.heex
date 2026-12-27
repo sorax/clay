@@ -1,0 +1,85 @@
+<Layouts.app flash={@flash} current_user={@current_user}>
+  <.title back={~p"/medien/#{@list}"}>
+    {@page_title}
+    <:subtitle>{@list.title}</:subtitle>
+  </.title>
+
+  <.form for={%{}} id="upload-form" phx-change="validate">
+    <div class="fieldset mb-2">
+      <label for={@uploads.csv.ref} class="label mb-1">CSV-Datei</label>
+      <.live_file_input upload={@uploads.csv} class="file-input w-full" />
+    </div>
+  </.form>
+
+  <p
+    :if={error = @error || upload_error(@uploads.csv)}
+    id="import-error"
+    role="alert"
+    class="mt-4 flex items-center gap-2 text-error"
+  >
+    <.icon name="hero-exclamation-circle" class="size-5" /> {error}
+  </p>
+
+  <.form
+    :if={@rows}
+    for={%{}}
+    id="import-form"
+    class="mt-6"
+    phx-change="select"
+    phx-submit="import"
+  >
+    <p :if={!@selection_required?} class="mb-4">
+      Die Datei enthält {books_count(importable_count(@groups))}.
+    </p>
+    <p :if={@selection_required?} class="mb-4">
+      Die Datei enthält {books_count(importable_count(@groups))} aus mehreren Listen.
+      Welche möchtest du importieren?
+    </p>
+
+    <div
+      :for={group <- @groups}
+      :if={@selection_required?}
+      class="mb-4 rounded-lg border border-base-300 p-4 transition-colors hover:border-primary"
+    >
+      <.input
+        type="checkbox"
+        id={"group-#{group.index}"}
+        name={"groups[#{group.index}]"}
+        label={"#{group.name} (#{books_count(group.count)})"}
+        checked={group.index in @selected}
+      />
+      <p class="text-sm">{Enum.join(group.examples, " · ")}</p>
+      <p :if={group.list_id} class="text-xs break-all text-base-content/70">{group.list_id}</p>
+    </div>
+
+    <div class="flex justify-end">
+      <.button
+        id="import-button"
+        variant="primary"
+        disabled={!ready?(assigns)}
+        phx-disable-with="Wird importiert..."
+      >
+        Importieren
+      </.button>
+    </div>
+  </.form>
+
+  <section :if={@result} id="import-result" class="mt-6">
+    <p class="font-bold">{books_count(@result.imported)} importiert</p>
+    <p>{books_count(@result.existing)} schon vorhanden</p>
+
+    <div :if={@result.problems != []} class="mt-6">
+      <h2 class="font-bold">Hinweise</h2>
+      <ul id="import-problems" class="mt-2 space-y-2 text-sm">
+        <li :for={row <- @result.problems}>
+          {problem_title(row)}:
+          <span class="text-base-content/70">{Enum.map_join(row.notes, "; ", &note_text/1)}</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="mt-6 flex justify-end">
+      <.button variant="primary" navigate={~p"/medien/#{@list}"}>Zur Liste</.button>
+    </div>
+  </section>
+</Layouts.app>
