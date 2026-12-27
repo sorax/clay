@@ -67,11 +67,22 @@ defmodule Clay.Media.BookImportTest do
     assert {:ok, %{imported: 0, existing: 1}} = BookImport.run(rows, list, user)
   end
 
-  test "keeps the first of duplicate rows", %{user: user, list: list} do
-    assert {:ok, %{imported: 1, existing: 1}} =
+  test "keeps the first of duplicate rows and reports the others", %{user: user, list: list} do
+    assert {:ok,
+            %{imported: 1, existing: 0, problems: [%{line: 3, notes: [:same_as_earlier_row]}]}} =
              BookImport.run(rows("author;title;rating\nA;T;4\nA;T;1\n"), list, user)
 
     assert [%{rating: 4}] = books(list, user)
+  end
+
+  test "imports a book once when only one of its rows has the series", ctx do
+    rows = rows("author;series;episode;title\nA;;2;T\nA;S;2;T\n")
+
+    assert {:ok, %{imported: 1, existing: 0, problems: [_first, second]}} =
+             BookImport.run(rows, ctx.list, ctx.user)
+
+    assert %{line: 3, notes: [:same_as_earlier_row]} = second
+    assert [_only_one] = books(ctx.list, ctx.user)
   end
 
   test "reports a volume that equals an earlier row without its episode", ctx do

@@ -158,7 +158,7 @@ defmodule ClayWeb.MediaLive.Import do
   defp note_text(:too_many_fields), do: "übersprungen, mehr Werte als Spalten"
 
   defp note_text(:same_as_earlier_row),
-    do: "übersprungen, ohne Teil gleich mit einem früheren Buch in der Datei"
+    do: "übersprungen, gleicht einem früheren Buch in der Datei"
 
   defp problem_title(%{line: line, attrs: attrs}) do
     ["Zeile #{line}", attrs[:author], attrs[:title]]

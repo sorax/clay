@@ -2,7 +2,13 @@ defmodule Clay.Media.BookImport.CSV do
   @moduledoc """
   Turns an uploaded CSV file into checked rows, without touching the database.
 
-  Values that cannot be used are left out of `attrs` and recorded in `notes`.
+  A row is a map with these keys:
+
+    * `line` - number of the record in the file, the header being 1
+    * `list_id` - the list named in the file, or `nil`
+    * `attrs` - the usable values, ready for creating a `Clay.Media.Book`
+    * `source_episode` - the episode in the file, even if `attrs` had to go without it
+    * `notes` - atoms telling which values could not be used, e.g. `:invalid_rating`
   """
 
   alias Clay.Media.Book
@@ -16,33 +22,9 @@ defmodule Clay.Media.BookImport.CSV do
   @ratings 1..5
   @max_examples 3
 
-  @type note ::
-          :missing_author
-          | :missing_title
-          | :episode_without_series
-          | :invalid_episode
-          | :invalid_rating
-          | :invalid_progress
-          | :too_many_fields
-          | :same_as_earlier_row
-
-  @type row :: %{
-          line: pos_integer(),
-          list_id: String.t() | nil,
-          attrs: map(),
-          source_episode: integer() | nil,
-          notes: [note()]
-        }
-
-  @type group :: %{
-          list_id: String.t() | nil,
-          count: non_neg_integer(),
-          examples: [String.t()]
-        }
-
-  @type error :: :invalid_encoding | :invalid_csv | :missing_columns | :empty
-
-  @spec parse(binary()) :: {:ok, [row()]} | {:error, error()}
+  @doc """
+  Returns `{:ok, rows}`, or `{:error, reason}` if the file as a whole cannot be used.
+  """
   def parse(content) do
     with {:ok, content} <- check_encoding(content),
          {:ok, header, records} <- read_records(content),
@@ -52,7 +34,6 @@ defmodule Clay.Media.BookImport.CSV do
   end
 
   @doc "Groups importable rows by `list_id`, in order of first appearance."
-  @spec groups([row()]) :: [group()]
   def groups(rows) do
     rows = Enum.reject(rows, &shifted?/1)
     rows_by_list = Enum.group_by(rows, & &1.list_id)
@@ -69,14 +50,11 @@ defmodule Clay.Media.BookImport.CSV do
   end
 
   @doc "A choice is only needed when the file names more than one list."
-  @spec selection_required?([group()]) :: boolean()
   def selection_required?(groups), do: Enum.count(groups, & &1.list_id) > 1
 
   @doc "Whether the values do not match the columns, so that even the `list_id` is unknown."
-  @spec shifted?(row()) :: boolean()
   def shifted?(%{notes: notes}), do: :too_many_fields in notes
 
-  @spec importable?(row()) :: boolean()
   def importable?(%{attrs: attrs}), do: is_map_key(attrs, :author) and is_map_key(attrs, :title)
 
   defp check_encoding(content) do
@@ -119,7 +97,12 @@ defmodule Clay.Media.BookImport.CSV do
           values = Enum.map(record, &String.trim/1),
           Enum.any?(values, &(&1 != "")) do
         {values, extra} = Enum.split(values, length(header))
-        fields = header |> Enum.zip(values) |> Map.new()
+
+        fields =
+          for {column, value} <- Enum.zip(header, values),
+              value != "",
+              into: %{},
+              do: {column, value}
 
         if Enum.all?(extra, &(&1 == "")),
           do: build_row(fields, line),
@@ -135,76 +118,54 @@ defmodule Clay.Media.BookImport.CSV do
   end
 
   defp build_row(fields, line) do
-    {author, author_notes} = required(fields["author"], :missing_author)
-    {title, title_notes} = required(fields["title"], :missing_title)
-    {source_episode, episode_notes} = integer(fields["episode"], @episodes, :invalid_episode)
-    {rating, rating_notes} = integer(fields["rating"], @ratings, :invalid_rating)
-    {progress, progress_notes} = progress(fields["progress"])
+    values = %{
+      author: fields["author"],
+      series: fields["series"],
+      episode: parse_integer(fields["episode"], @episodes),
+      title: fields["title"],
+      rating: parse_integer(fields["rating"], @ratings),
+      progress: parse_progress(fields["progress"])
+    }
 
-    series = presence(fields["series"])
-    {episode, series_notes} = episode_in_series(source_episode, series)
-
-    attrs =
-      %{
-        author: author,
-        series: series,
-        episode: episode,
-        title: title,
-        rating: rating,
-        progress: progress
-      }
-      |> Map.reject(fn {_field, value} -> is_nil(value) end)
+    usable = Map.reject(values, fn {_field, value} -> value in [nil, :invalid] end)
 
     %{
       line: line,
-      list_id: fields["list_id"] |> presence() |> then(&(&1 && normalize(&1))),
-      attrs: attrs,
-      source_episode: source_episode,
-      notes:
-        author_notes ++
-          title_notes ++ series_notes ++ episode_notes ++ rating_notes ++ progress_notes
+      list_id: fields["list_id"] && normalize(fields["list_id"]),
+      attrs: drop_episode_without_series(usable),
+      source_episode: usable[:episode],
+      notes: notes(values)
     }
   end
 
-  defp required(value, note) do
-    case presence(value) do
-      nil -> {nil, [note]}
-      value -> {value, []}
+  defp notes(values) do
+    checks = [
+      missing_author: is_nil(values.author),
+      missing_title: is_nil(values.title),
+      episode_without_series: is_integer(values.episode) and is_nil(values.series),
+      invalid_episode: values.episode == :invalid,
+      invalid_rating: values.rating == :invalid,
+      invalid_progress: values.progress == :invalid
+    ]
+
+    for {note, true} <- checks, do: note
+  end
+
+  # `Clay.Media.Book` rejects books with an episode but no series.
+  defp drop_episode_without_series(%{series: _series} = attrs), do: attrs
+  defp drop_episode_without_series(attrs), do: Map.delete(attrs, :episode)
+
+  defp parse_integer(nil, _range), do: nil
+
+  defp parse_integer(value, range) do
+    case Integer.parse(value) do
+      {integer, ""} -> if integer in range, do: integer, else: :invalid
+      _other -> :invalid
     end
   end
 
-  # Books with an episode but no series are rejected by `Clay.Media.Book`.
-  defp episode_in_series(episode, nil) when is_integer(episode),
-    do: {nil, [:episode_without_series]}
-
-  defp episode_in_series(episode, _series), do: {episode, []}
-
-  defp integer(value, first..last//1, note) do
-    with value when is_binary(value) <- presence(value),
-         {integer, ""} when integer in first..last//1 <- Integer.parse(value) do
-      {integer, []}
-    else
-      nil -> {nil, []}
-      _invalid -> {nil, [note]}
-    end
-  end
-
-  defp progress(value) do
-    case presence(value) do
-      nil -> {nil, []}
-      value -> value |> normalize() |> progress_by_name()
-    end
-  end
-
-  defp progress_by_name(name) do
-    case @progress_by_name do
-      %{^name => progress} -> {progress, []}
-      _unknown -> {nil, [:invalid_progress]}
-    end
-  end
-
-  defp presence(value) when value in [nil, ""], do: nil
-  defp presence(value), do: value
+  defp parse_progress(nil), do: nil
+  defp parse_progress(value), do: Map.get(@progress_by_name, normalize(value), :invalid)
 
   defp normalize(value), do: value |> String.trim() |> String.downcase()
 end
