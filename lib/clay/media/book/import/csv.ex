@@ -1,4 +1,4 @@
-defmodule Clay.Media.BookImport.CSV do
+defmodule Clay.Media.Book.Import.CSV do
   @moduledoc """
   Turns an uploaded CSV file into checked rows, without touching the database.
 

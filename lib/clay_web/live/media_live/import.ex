@@ -2,8 +2,8 @@ defmodule ClayWeb.MediaLive.Import do
   use ClayWeb, :live_view
 
   alias Clay.Media
-  alias Clay.Media.BookImport
-  alias Clay.Media.BookImport.CSV
+  alias Clay.Media.Book
+  alias Clay.Media.Book.Import.CSV
 
   require Logger
 
@@ -101,7 +101,7 @@ defmodule ClayWeb.MediaLive.Import do
   defp import_books(socket) do
     %{list: list, current_user: user} = socket.assigns
 
-    case socket.assigns |> selected_rows() |> BookImport.run(list, user) do
+    case socket.assigns |> selected_rows() |> Book.Import.run(list, user) do
       {:ok, result} ->
         socket |> reset() |> assign(:result, result)
 

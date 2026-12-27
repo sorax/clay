@@ -1,7 +1,7 @@
-defmodule Clay.Media.BookImport.CSVTest do
+defmodule Clay.Media.Book.Import.CSVTest do
   use ExUnit.Case, async: true
 
-  alias Clay.Media.BookImport.CSV
+  alias Clay.Media.Book.Import.CSV
 
   test "reads a semicolon export with BOM and ignores unknown columns" do
     csv =

@@ -1,11 +1,11 @@
-defmodule Clay.Media.BookImportTest do
+defmodule Clay.Media.Book.ImportTest do
   use Clay.DataCase, async: true
 
   import Clay.Generator
 
   alias Clay.Media
-  alias Clay.Media.BookImport
-  alias Clay.Media.BookImport.CSV
+  alias Clay.Media.Book
+  alias Clay.Media.Book.Import.CSV
 
   setup do
     user = generate(user())
@@ -14,7 +14,7 @@ defmodule Clay.Media.BookImportTest do
 
   test "imports missing books with defaults", %{user: user, list: list} do
     assert {:ok, %{imported: 1, existing: 0, problems: []}} =
-             BookImport.run(rows("author;title;list_id\nEnde;Momo;fremd\n"), list, user)
+             Book.Import.run(rows("author;title;list_id\nEnde;Momo;fremd\n"), list, user)
 
     assert [
              %{
@@ -43,7 +43,7 @@ defmodule Clay.Media.BookImportTest do
     before = books(list, user)
 
     csv = "author;series;episode;title;rating;progress\n Ende ;Neu;1; Momo ;5;read\n"
-    assert {:ok, %{imported: 0, existing: 1}} = BookImport.run(rows(csv), list, user)
+    assert {:ok, %{imported: 0, existing: 1}} = Book.Import.run(rows(csv), list, user)
 
     fields = [:id, :series, :rating, :progress, :updated_at]
 
@@ -55,22 +55,22 @@ defmodule Clay.Media.BookImportTest do
     rows = rows("author;series;episode;title\nA;S;1;T\nA;S;2;T\nBjørk;;2;Engelskalt\n")
 
     assert {:ok, %{imported: 3, problems: [%{notes: [:episode_without_series]}]}} =
-             BookImport.run(rows, list, user)
+             Book.Import.run(rows, list, user)
 
-    assert {:ok, %{imported: 0, existing: 3, problems: []}} = BookImport.run(rows, list, user)
+    assert {:ok, %{imported: 0, existing: 3, problems: []}} = Book.Import.run(rows, list, user)
     assert length(books(list, user)) == 3
   end
 
   test "recognises a book that already has the dropped episode", %{user: user, list: list} do
     generate(book(list, user, author: "Bjørk", title: "Engelskalt", series: "Munch", episode: 2))
     rows = rows("author;series;episode;title\nBjørk;;2;Engelskalt\n")
-    assert {:ok, %{imported: 0, existing: 1}} = BookImport.run(rows, list, user)
+    assert {:ok, %{imported: 0, existing: 1}} = Book.Import.run(rows, list, user)
   end
 
   test "keeps the first of duplicate rows and reports the others", %{user: user, list: list} do
     assert {:ok,
             %{imported: 1, existing: 0, problems: [%{line: 3, notes: [:same_as_earlier_row]}]}} =
-             BookImport.run(rows("author;title;rating\nA;T;4\nA;T;1\n"), list, user)
+             Book.Import.run(rows("author;title;rating\nA;T;4\nA;T;1\n"), list, user)
 
     assert [%{rating: 4}] = books(list, user)
   end
@@ -79,7 +79,7 @@ defmodule Clay.Media.BookImportTest do
     rows = rows("author;series;episode;title\nA;;2;T\nA;S;2;T\n")
 
     assert {:ok, %{imported: 1, existing: 0, problems: [_first, second]}} =
-             BookImport.run(rows, ctx.list, ctx.user)
+             Book.Import.run(rows, ctx.list, ctx.user)
 
     assert %{line: 3, notes: [:same_as_earlier_row]} = second
     assert [_only_one] = books(ctx.list, ctx.user)
@@ -89,7 +89,7 @@ defmodule Clay.Media.BookImportTest do
     rows = rows("author;series;episode;title\nA;;1;T\nA;;2;T\n")
 
     assert {:ok, %{imported: 1, existing: 0, problems: [first, second]}} =
-             BookImport.run(rows, ctx.list, ctx.user)
+             Book.Import.run(rows, ctx.list, ctx.user)
 
     assert first.notes == [:episode_without_series]
     assert %{line: 3, notes: [:same_as_earlier_row]} = second
@@ -97,13 +97,13 @@ defmodule Clay.Media.BookImportTest do
 
   test "reports skipped rows", %{user: user, list: list} do
     assert {:ok, %{imported: 1, existing: 0, problems: [%{line: 2, notes: [:missing_author]}]}} =
-             BookImport.run(rows("author;title\n;T\nA;T\n"), list, user)
+             Book.Import.run(rows("author;title\n;T\nA;T\n"), list, user)
   end
 
   test "saves nothing when one book fails", %{user: user, list: list} do
     [good, bad] = rows("author;title\nA;T1\nA;T2\n")
     bad = put_in(bad.attrs[:rating], "kaputt")
-    assert {:error, _} = BookImport.run([good, bad], list, user)
+    assert {:error, _} = Book.Import.run([good, bad], list, user)
     assert books(list, user) == []
   end
 

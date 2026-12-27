@@ -1,4 +1,4 @@
-defmodule Clay.Media.BookImport do
+defmodule Clay.Media.Book.Import do
   @moduledoc """
   Adds the books of a parsed CSV file that are missing in a list.
 
@@ -6,7 +6,7 @@ defmodule Clay.Media.BookImport do
   """
 
   alias Clay.Media
-  alias Clay.Media.BookImport.CSV
+  alias Clay.Media.Book.Import.CSV
   alias Clay.Media.List
 
   @doc """
