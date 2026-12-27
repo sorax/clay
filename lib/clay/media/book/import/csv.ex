@@ -40,12 +40,9 @@ defmodule Clay.Media.Book.Import.CSV do
 
     for list_id <- rows |> Enum.map(& &1.list_id) |> Enum.uniq() do
       importable = rows_by_list |> Map.fetch!(list_id) |> Enum.filter(&importable?/1)
+      examples = importable |> Enum.take(@max_examples) |> Enum.map(& &1.attrs.title)
 
-      %{
-        list_id: list_id,
-        count: length(importable),
-        examples: importable |> Enum.take(@max_examples) |> Enum.map(& &1.attrs.title)
-      }
+      %{list_id: list_id, count: length(importable), examples: examples}
     end
   end
 
@@ -96,32 +93,44 @@ defmodule Clay.Media.Book.Import.CSV do
   end
 
   defp build_rows(header, records) do
-    rows =
-      for {record, line} <- Enum.with_index(records, 2),
-          values = Enum.map(record, &String.trim/1),
-          Enum.any?(values, &(&1 != "")) do
-        {values, extra} = Enum.split(values, length(header))
-
-        fields =
-          for {column, value} <- Enum.zip(header, values),
-              value != "",
-              into: %{},
-              do: {column, value}
-
-        if Enum.all?(extra, &(&1 == "")),
-          do: build_row(fields, line),
-          else: shifted_row(line)
-      end
-
-    if rows == [], do: {:error, :empty}, else: {:ok, rows}
+    records
+    |> Enum.map(&trim_values/1)
+    |> Enum.with_index(2)
+    |> Enum.reject(fn {values, _line} -> blank?(values) end)
+    |> Enum.map(fn {values, line} -> build_row(header, values, line) end)
+    |> case do
+      [] -> {:error, :empty}
+      rows -> {:ok, rows}
+    end
   end
+
+  defp build_row(header, values, line) do
+    {values, extra} = Enum.split(values, length(header))
+
+    if blank?(extra) do
+      header |> fields(values) |> book_row(line)
+    else
+      shifted_row(line)
+    end
+  end
+
+  defp fields(header, values) do
+    header
+    |> Enum.zip(values)
+    |> Enum.reject(fn {_column, value} -> value == "" end)
+    |> Map.new()
+  end
+
+  defp trim_values(values), do: Enum.map(values, &String.trim/1)
+
+  defp blank?(values), do: Enum.all?(values, &(&1 == ""))
 
   # An unquoted separator shifts the values, so none of them can be trusted.
   defp shifted_row(line) do
     %{line: line, list_id: nil, attrs: %{}, source_episode: nil, notes: [:too_many_fields]}
   end
 
-  defp build_row(fields, line) do
+  defp book_row(fields, line) do
     values = %{
       author: fields["author"],
       series: fields["series"],
