@@ -38,8 +38,7 @@ defmodule ClayWeb.MediaLive.Import do
   end
 
   def handle_event("select", params, socket) do
-    selected =
-      for {index, "true"} <- Map.get(params, "groups", %{}), into: MapSet.new(), do: index
+    selected = for {index, "true"} <- Map.get(params, "groups", %{}), do: index
 
     socket |> assign(:selected, selected) |> noreply()
   end
@@ -71,7 +70,7 @@ defmodule ClayWeb.MediaLive.Import do
       rows: nil,
       groups: [],
       selection_required?: false,
-      selected: MapSet.new(),
+      selected: [],
       result: nil,
       error: nil
     )
@@ -79,23 +78,22 @@ defmodule ClayWeb.MediaLive.Import do
 
   defp assign_preview(socket, rows) do
     %{list: list, current_user: user} = socket.assigns
-    titles = [actor: user] |> Media.read_lists!() |> Map.new(&{&1.id, &1.title})
-
-    groups =
-      for {group, index} <- rows |> CSV.groups() |> Enum.with_index() do
-        group
-        |> Map.put(:index, to_string(index))
-        |> Map.put(:name, group_name(group.list_id, titles))
-      end
+    groups = named_groups(rows, user)
+    current_list = for group <- groups, group.list_id == list.id, do: group.index
 
     socket
     |> assign(:rows, rows)
     |> assign(:groups, groups)
     |> assign(:selection_required?, CSV.selection_required?(groups))
-    |> assign(
-      :selected,
-      for(%{list_id: id, index: index} <- groups, id == list.id, into: MapSet.new(), do: index)
-    )
+    |> assign(:selected, current_list)
+  end
+
+  defp named_groups(rows, user) do
+    titles = [actor: user] |> Media.read_lists!() |> Map.new(&{&1.id, &1.title})
+
+    for {group, index} <- rows |> CSV.groups() |> Enum.with_index() do
+      Map.merge(group, %{index: to_string(index), name: group_name(group.list_id, titles)})
+    end
   end
 
   defp import_books(socket) do
@@ -120,9 +118,8 @@ defmodule ClayWeb.MediaLive.Import do
   end
 
   defp ready?(%{rows: nil}), do: false
-
-  defp ready?(%{selection_required?: required?, selected: selected}),
-    do: not required? or MapSet.size(selected) > 0
+  defp ready?(%{selection_required?: false}), do: true
+  defp ready?(%{selected: selected}), do: selected != []
 
   defp group_name(nil, _titles), do: "Ohne Liste"
   defp group_name(list_id, titles), do: Map.get(titles, list_id, "Unbekannte Liste")

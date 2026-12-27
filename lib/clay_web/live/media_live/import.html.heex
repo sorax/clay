@@ -28,11 +28,12 @@
     phx-change="select"
     phx-submit="import"
   >
-    <p class="mb-4">
-      Die Datei enthält {books_count(importable_count(@groups))}{if(@selection_required?,
-        do: " aus mehreren Listen. Welche möchtest du importieren?",
-        else: "."
-      )}
+    <p :if={!@selection_required?} class="mb-4">
+      Die Datei enthält {books_count(importable_count(@groups))}.
+    </p>
+    <p :if={@selection_required?} class="mb-4">
+      Die Datei enthält {books_count(importable_count(@groups))} aus mehreren Listen.
+      Welche möchtest du importieren?
     </p>
 
     <div

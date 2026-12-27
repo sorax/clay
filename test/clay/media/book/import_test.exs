@@ -68,10 +68,12 @@ defmodule Clay.Media.Book.ImportTest do
   end
 
   test "keeps the first of duplicate rows and reports the others", %{user: user, list: list} do
-    assert {:ok,
-            %{imported: 1, existing: 0, problems: [%{line: 3, notes: [:same_as_earlier_row]}]}} =
-             Book.Import.run(rows("author;title;rating\nA;T;4\nA;T;1\n"), list, user)
+    rows = rows("author;title;rating\nA;T;4\nA;T;1\n")
 
+    assert {:ok, %{imported: 1, existing: 0, problems: [problem]}} =
+             Book.Import.run(rows, list, user)
+
+    assert %{line: 3, notes: [:same_as_earlier_row]} = problem
     assert [%{rating: 4}] = books(list, user)
   end
 

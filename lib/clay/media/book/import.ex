@@ -21,19 +21,11 @@ defmodule Clay.Media.Book.Import do
     {importable, skipped} = Enum.split_with(rows, &CSV.importable?/1)
     {existing, new} = Enum.split_with(importable, &known?(&1, known))
 
-    # Volumes that lose their episode can turn into the same book, hence the second key.
-    missing =
-      new
-      |> Enum.uniq_by(&key(&1, &1.source_episode))
-      |> Enum.uniq_by(&key(&1, &1.attrs[:episode]))
-
+    missing = unique_books(new)
     duplicates = Enum.map(new -- missing, &%{&1 | notes: [:same_as_earlier_row]})
 
     with :ok <- save(missing, list, actor) do
-      problems =
-        (skipped ++ missing ++ duplicates)
-        |> Enum.reject(&(&1.notes == []))
-        |> Enum.sort_by(& &1.line)
+      problems = problems(skipped ++ missing ++ duplicates)
 
       {:ok, %{imported: length(missing), existing: length(existing), problems: problems}}
     end
@@ -48,6 +40,19 @@ defmodule Clay.Media.Book.Import do
   # A row may have lost its episode, while the book in the list still has it.
   defp known?(row, known) do
     key(row, row.attrs[:episode]) in known or key(row, row.source_episode) in known
+  end
+
+  # Volumes that lose their episode can turn into the same book, hence the second key.
+  defp unique_books(rows) do
+    rows
+    |> Enum.uniq_by(&key(&1, &1.source_episode))
+    |> Enum.uniq_by(&key(&1, &1.attrs[:episode]))
+  end
+
+  defp problems(rows) do
+    rows
+    |> Enum.reject(&(&1.notes == []))
+    |> Enum.sort_by(& &1.line)
   end
 
   defp key(%{attrs: attrs}, episode), do: {attrs.author, attrs.title, episode}

@@ -81,9 +81,11 @@ defmodule Clay.Media.Book.Import.CSV do
   defp parser(content) do
     [header | _] = String.split(content, "\n", parts: 2)
 
-    if count(header, ";") >= count(header, ","),
-      do: __MODULE__.Semicolon,
-      else: __MODULE__.Comma
+    if count(header, ";") >= count(header, ",") do
+      __MODULE__.Semicolon
+    else
+      __MODULE__.Comma
+    end
   end
 
   defp count(string, separator), do: string |> :binary.matches(separator) |> length()
